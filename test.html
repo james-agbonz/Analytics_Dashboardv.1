@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - API Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 2rem;
+        }
+
+        h1 {
+            color: #3b82f6;
+            margin-bottom: 1rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .status {
+            background: #334155;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .status.success {
+            border-left: 4px solid #10b981;
+        }
+
+        .status.loading {
+            border-left: 4px solid #f59e0b;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: #334155;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            border-top: 3px solid #3b82f6;
+        }
+
+        .stat-card h3 {
+            color: #94a3b8;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #3b82f6;
+        }
+
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.375rem;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-right: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        button:hover {
+            background: #2563eb;
+        }
+
+        .data-section {
+            background: #334155;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        pre {
+            background: #1e293b;
+            padding: 1rem;
+            border-radius: 0.375rem;
+            overflow-x: auto;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Dashboard Backend - API Test</h1>
+
+        <div id="status" class="status loading">
+            <h2>⏳ Loading connection status...</h2>
+        </div>
+
+        <div class="stats-grid" id="statsGrid">
+            <!-- Stats will be loaded here -->
+        </div>
+
+        <div>
+            <h2 style="margin-bottom: 1rem;">Test API Endpoints</h2>
+            <button onclick="testAllActivities()">Get All Activities</button>
+            <button onclick="testStats()">Get Statistics</button>
+            <button onclick="testUniquePods()">Get Unique Pods</button>
+            <button onclick="testUniqueDeliverables()">Get Deliverables</button>
+        </div>
+
+        <div id="dataSection" class="data-section" style="display: none;">
+            <h3 style="margin-bottom: 1rem;">Response Data:</h3>
+            <pre id="dataOutput"></pre>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3000/api';
+
+        // Check server status on load
+        async function checkStatus() {
+            try {
+                const response = await fetch('http://localhost:3000/health');
+                const data = await response.json();
+
+                document.getElementById('status').className = 'status success';
+                document.getElementById('status').innerHTML = `
+                    <h2>✅ Backend Server Connected!</h2>
+                    <p>Status: ${data.status}</p>
+                    <p>Environment: ${data.environment}</p>
+                    <p>Time: ${new Date(data.timestamp).toLocaleString()}</p>
+                `;
+
+                // Load stats
+                loadStats();
+            } catch (error) {
+                document.getElementById('status').className = 'status error';
+                document.getElementById('status').innerHTML = `
+                    <h2>❌ Connection Error</h2>
+                    <p>Make sure the server is running: <code>npm start</code></p>
+                `;
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/stats/summary`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const { totalActivities, categoryCounts, podCounts, deliverableCounts } = result.data;
+
+                    document.getElementById('statsGrid').innerHTML = `
+                        <div class="stat-card">
+                            <h3>Total Activities</h3>
+                            <div class="value">${totalActivities.toLocaleString()}</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Categories</h3>
+                            <div class="value">${Object.keys(categoryCounts).length}</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Pods</h3>
+                            <div class="value">${Object.keys(podCounts).length}</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Deliverable Types</h3>
+                            <div class="value">${Object.keys(deliverableCounts).length}</div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function testAllActivities() {
+            showData('Loading all activities...');
+            try {
+                const response = await fetch(`${API_BASE}/activities`);
+                const data = await response.json();
+                showData(JSON.stringify(data, null, 2));
+            } catch (error) {
+                showData('Error: ' + error.message);
+            }
+        }
+
+        async function testStats() {
+            showData('Loading statistics...');
+            try {
+                const response = await fetch(`${API_BASE}/stats/summary`);
+                const data = await response.json();
+                showData(JSON.stringify(data, null, 2));
+            } catch (error) {
+                showData('Error: ' + error.message);
+            }
+        }
+
+        async function testUniquePods() {
+            showData('Loading unique pods...');
+            try {
+                const response = await fetch(`${API_BASE}/fields/Associated Pod/unique`);
+                const data = await response.json();
+                showData(JSON.stringify(data, null, 2));
+            } catch (error) {
+                showData('Error: ' + error.message);
+            }
+        }
+
+        async function testUniqueDeliverables() {
+            showData('Loading deliverables...');
+            try {
+                const response = await fetch(`${API_BASE}/fields/Deliverable/unique`);
+                const data = await response.json();
+                showData(JSON.stringify(data, null, 2));
+            } catch (error) {
+                showData('Error: ' + error.message);
+            }
+        }
+
+        function showData(data) {
+            const section = document.getElementById('dataSection');
+            const output = document.getElementById('dataOutput');
+            section.style.display = 'block';
+            output.textContent = data;
+            section.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Check status on page load
+        checkStatus();
+    </script>
+</body>
+</html>
